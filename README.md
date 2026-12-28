@@ -1,0 +1,2 @@
+# Azams_dictionaty
+lox
