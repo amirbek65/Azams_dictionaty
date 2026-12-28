@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ru" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WordFlow — Учим слова вместе</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(15, 23, 42, 0.08)',
+                        'card': '0 18px 40px -12px rgba(79, 70, 229, 0.14)',
+                        'app': '0 25px 60px -15px rgba(15, 23, 42, 0.18)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Safe area padding for iOS notch & home indicator */
+        .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 3D Flip Card */
+        .perspective-1200 { perspective: 1200px; }
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.52s var(--ease-spring);
+        }
+        .card-3d.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Swipe wrapper smooth return */
+        .swipe-card {
+            touch-action: pan-y;
+            will-change: transform;
+        }
+        .swipe-card.is-returning {
+            transition: transform 0.38s var(--ease-spring), opacity 0.3s ease;
+        }
+        .swipe-card.is-exiting {
+            transition: transform 0.32s cubic-bezier(0.4, 0, 1, 1), opacity 0.28s ease;
+        }
+
+        /* Spring button tap */
+        .btn-spring {
+            transition: transform 0.18s var(--ease-spring), background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-spring:active {
+            transform: scale(0.95);
+        }
+
+        /* Smooth tab view transition */
+        @keyframes tabFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-enter {
+            animation: tabFadeIn 0.28s var(--ease-spring) forwards;
+        }
+
+        /* Toast notification */
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, 18px) scale(0.95); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        .toast-anim {
+            animation: toastIn 0.28s var(--ease-bounce) forwards;
+        }
+
+        /* Streak pop */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.35s var(--ease-bounce);
+        }
+    </style>
+</head>
+<body class="bg-slate-200/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex justify-center transition-colors duration-300">
+
+    <!-- Mobile-First App Shell (max-w-md centered on desktop, 100% on phone) -->
+    <div class="relative w-full max-w-md h-full min-h-screen bg-[#F5F7FC] dark:bg-[#0B1120] sm:my-0 sm:shadow-app flex flex-col overflow-hidden transition-colors duration-300">
+
+        <!-- Sticky Top Header -->
+        <header class="pt-safe shrink-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80">
+            <div class="px-4 h-14 flex items-center justify-between">
+                <!-- Logo & Sync -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-sky-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+                        <i data-lucide="sparkles" class="w-4.5 h-4.5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-base font-extrabold tracking-tight leading-none">WordFlow</h1>
+                            <span id="role-pill" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 uppercase tracking-wide">
+                                Ученик
+                            </span>
+                        </div>
+                        <p id="sync-indicator" class="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Подключение...
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Streak + Theme Toggle -->
+                <div class="flex items-center gap-2">
+                    <div id="streak-pill" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 text-xs font-extrabold">
+                        <i data-lucide="flame" class="w-3.5 h-3.5 fill-amber-500 text-amber-500"></i>
+                        <span id="streak-value">0</span>
+                    </div>
+                    <button onclick="toggleTheme()" aria-label="Сменить тему"
+                        class="btn-spring w-9 h-9 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                        <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Main Content -->
+        <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-24">
+
+            <!-- Loading View -->
+            <div id="view-loading" class="flex flex-col items-center justify-center h-[65vh] text-slate-400">
+                <div class="w-10 h-10 rounded-full border-4 border-indigo-100 dark:border-indigo-950 border-t-indigo-600 animate-spin mb-3"></div>
+                <p class="text-sm font-semibold">Загружаем WordFlow...</p>
+            </div>
+
+            <!-- ============================= -->
+            <!-- TAB 1: УЧИТЬ (FLASHCARDS)     -->
+            <!-- ============================= -->
+            <section id="tab-learn" class="hidden tab-enter space-y-4">
+
+                <!-- Horizontal Topics Filter -->
+                <div id="learn-topics-bar" class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
+                    <!-- Chips injected here -->
+                </div>
+
+                <!-- Session Progress Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-soft border border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between text-xs font-bold mb-2">
+                        <span class="text-slate-500 dark:text-slate-400">Прогресс темы</span>
+                        <span class="text-indigo-600 dark:text-indigo-400">
+                            Выучено <span id="learn-done-count">0</span> • Осталось <span id="learn-left-count">0</span>
+                        </span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="learn-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Flashcard Stage -->
+                <div id="card-stage" class="relative pt-1 pb-2">
+                    <!-- Swipe Indicators Behind Card -->
+                    <div class="flex items-center justify-between text-[11px] font-bold px-2 mb-2">
+                        <span id="hint-left" class="text-rose-500/70 flex items-center gap-1 transition-opacity">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Ещё учу
+                        </span>
+                        <span id="card-index-label" class="text-slate-400 dark:text-slate-500">1 / 15</span>
+                        <span id="hint-right" class="text-emerald-500/70 flex items-center gap-1 transition-opacity">
+                            Выучил <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </span>
+                    </div>
+
+                    <!-- Swipeable Card Wrapper -->
+                    <div class="relative w-full h-[330px] flex items-center justify-center">
+                        <!-- Subtle stacked card behind -->
+                        <div class="absolute inset-x-4 top-3 bottom-0 rounded-[2rem] bg-white/60 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/40 -z-0 scale-[0.95]"></div>
+
+                        <div id="swipe-wrapper" class="swipe-card relative z-10 w-full h-full perspective-1200 cursor-grab active:cursor-grabbing select-none">
+                            <!-- Swipe Overlay Stamps -->
+                            <div id="stamp-know" class="pointer-events-none opacity-0 absolute top-5 left-5 z-20 px-3 py-1.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-sm uppercase tracking-wider -rotate-12">
+                                Знаю! ✓
+                            </div>
+                            <div id="stamp-repeat" class="pointer-events-none opacity-0 absolute top-5 right-5 z-20 px-3 py-1.5 rounded-xl border-2 border-rose-500 bg-rose-500/15 text-rose-600 dark:text-rose-400 font-black text-sm uppercase tracking-wider rotate-12">
+                                Ещё учу
+                            </div>
+
+                            <!-- 3D Flipper -->
+                            <div id="card-3d" class="card-3d relative w-full h-full">
+                                <!-- Front: English -->
+                                <div class="card-face absolute inset-0 bg-white dark:bg-slate-900 rounded-[2rem] shadow-card border border-slate-100 dark:border-slate-800 p-6 flex flex-col justify-between">
+                                    <div class="flex items-center justify-between">
+                                        <span id="card-topic-tag" class="text-[11px] font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 truncate max-w-[70%]">
+                                            Day 1
+                                        </span>
+                                        <button type="button" onclick="event.stopPropagation(); speakCurrentCard();"
+                                            class="btn-spring w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shadow-sm">
+                                            <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="text-center px-2">
+                                        <h2 id="card-en-text" class="text-4xl font-black tracking-tight text-slate-900 dark:text-white break-words leading-tight">
+                                            Employer
+                                        </h2>
+                                        <p id="card-learned-badge" class="hidden mt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full">
+                                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Выучено
+                                        </p>
+                                    </div>
+
+                                    <div class="text-center text-xs font-medium text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5">
+                                        <i data-lucide="hand" class="w-3.5 h-3.5"></i>
+                                        Нажми, чтобы перевернуть
+                                    </div>
+                                </div>
+
+                                <!-- Back: Russian -->
+                                <div class="card-face card-back absolute inset-0 bg-gradient-to-br from-indigo-600 via-violet-600 to-blue-600 rounded-[2rem] shadow-card p-6 flex flex-col justify-between text-white">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-white/20 text-white">
+                                            Перевод
+                                        </span>
+                                        <button type="button" onclick="event.stopPropagation(); speakCurrentCard();"
+                                            class="btn-spring w-11 h-11 rounded-2xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center">
+                                            <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="text-center px-2">
+                                        <p id="card-en-sub" class="text-sm font-semibold text-indigo-100 mb-2">Employer</p>
+                                        <h2 id="card-ru-text" class="text-3xl font-black tracking-tight break-words leading-snug">
+                                            работодатель
+                                        </h2>
+                                    </div>
+
+                                    <div class="text-center text-xs font-medium text-indigo-100/90">
+                                        Свайпни вправо, если запомнил
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-2 gap-3 mt-5">
+                        <button onclick="triggerSwipeAction(false)"
+                            class="btn-spring py-4 px-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-rose-200 dark:border-rose-900/70 text-rose-600 dark:text-rose-400 font-extrabold text-sm flex items-center justify-center gap-2 shadow-soft">
+                            <i data-lucide="rotate-ccw" class="w-4.5 h-4.5"></i>
+                            Ещё учу
+                        </button>
+                        <button onclick="triggerSwipeAction(true)"
+                            class="btn-spring py-4 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-500/25">
+                            <i data-lucide="check" class="w-5 h-5"></i>
+                            Знаю!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Unlearned Toggle -->
+                <div class="flex justify-center pt-1">
+                    <button id="btn-only-unlearned" onclick="toggleUnlearnedFilter()"
+                        class="btn-spring text-xs font-bold px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                        Только невыученные
+                    </button>
+                </div>
+
+                <!-- All Learned / Empty State -->
+                <div id="learn-complete-state" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-7 text-center shadow-soft border border-slate-100 dark:border-slate-800 mt-4">
+                    <div class="text-5xl mb-3">🏆</div>
+                    <h3 class="text-xl font-black mb-1">Все слова выучены!</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Супер! Можно повторить все карточки заново или пройти тест.</p>
+                    <div class="flex flex-col gap-2.5">
+                        <button onclick="switchTab('quiz')" class="btn-spring w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow-md shadow-indigo-500/25">
+                            Пройти тест
+                        </button>
+                        <button onclick="toggleUnlearnedFilter(false)" class="btn-spring w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm">
+                            Повторить все слова
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================= -->
+            <!-- TAB 2: ТЕСТ (QUIZ)            -->
+            <!-- ============================= -->
+            <section id="tab-quiz" class="hidden tab-enter space-y-4">
+                <!-- Topic Selector -->
+                <div id="quiz-topics-bar" class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1"></div>
+
+                <!-- Quiz Active Card -->
+                <div id="quiz-active" class="bg-white dark:bg-slate-900 rounded-[2rem] p-5 shadow-card border border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between mb-4">
+                        <span id="quiz-q-counter" class="text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">
+                            Вопрос 1 из 10
+                        </span>
+                        <span id="quiz-score-badge" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                            Счёт: 0
+                        </span>
+                    </div>
+
+                    <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-6">
+                        <div id="quiz-progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+
+                    <div class="text-center py-4 mb-5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Выбери правильный перевод</p>
+                        <h2 id="quiz-word-en" class="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">
+                            Employer
+                        </h2>
+                        <button onclick="speakWord(currentQuizQuestion?.en)"
+                            class="btn-spring inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-xs font-bold">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            Озвучить
+                        </button>
+                    </div>
+
+                    <div id="quiz-options-grid" class="grid grid-cols-1 gap-2.5">
+                        <!-- 4 options injected here -->
+                    </div>
+                </div>
+
+                <!-- Quiz Result Screen -->
+                <div id="quiz-result" class="hidden bg-white dark:bg-slate-900 rounded-[2rem] p-7 text-center shadow-card border border-slate-100 dark:border-slate-800">
+                    <div id="quiz-result-emoji" class="text-6xl mb-3">🎉</div>
+                    <h2 class="text-2xl font-black mb-1">Тест завершён!</h2>
+                    <p id="quiz-result-subtitle" class="text-sm text-slate-500 dark:text-slate-400 mb-6">Отличный результат!</p>
+
+                    <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-5 mb-6">
+                        <div class="text-4xl font-black text-indigo-600 dark:text-indigo-400" id="quiz-final-score">0 / 0</div>
+                        <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1" id="quiz-final-percent">0% правильных</div>
+                    </div>
+
+                    <button onclick="startQuiz()" class="btn-spring w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-sm shadow-md shadow-indigo-500/25">
+                        Пройти ещё раз
+                    </button>
+                </div>
+            </section>
+
+            <!-- ============================= -->
+            <!-- TAB 3: СЛОВА (СПИСОК И ПОИСК) -->
+            <!-- ============================= -->
+            <section id="tab-words" class="hidden tab-enter space-y-4">
+                <!-- Search Input -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-4.5 h-4.5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="words-search-input" oninput="renderWordsTab()" placeholder="Поиск по слову или переводу..."
+                        class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 shadow-soft">
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="flex items-center justify-between px-1 text-xs font-bold text-slate-500 dark:text-slate-400">
+                    <span id="words-total-label">Всего слов: 0</span>
+                    <span id="words-learned-label" class="text-emerald-600 dark:text-emerald-400">Выучено: 0</span>
+                </div>
+
+                <!-- Grouped Words Container -->
+                <div id="words-groups-container" class="space-y-4">
+                    <!-- Topic groups injected here -->
+                </div>
+            </section>
+
+            <!-- ============================= -->
+            <!-- TAB 4: ДОБАВИТЬ (УЧИТЕЛЬ)     -->
+            <!-- ============================= -->
+            <section id="tab-add" class="hidden tab-enter space-y-4">
+
+                <!-- Student Link Lock Banner -->
+                <div id="teacher-locked-card" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-6 text-center shadow-soft border border-slate-100 dark:border-slate-800 space-y-4">
+                    <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+                        <i data-lucide="lock" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-black">Режим учителя</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Введи PIN-код, чтобы добавлять и редактировать слова.</p>
+                    </div>
+                    <form onsubmit="unlockTeacherWithPin(event)" class="space-y-3 max-w-[220px] mx-auto">
+                        <input type="password" inputmode="numeric" id="pin-unlock-input" maxlength="8" placeholder="PIN-код"
+                            class="w-full text-center tracking-[0.35em] font-black text-lg py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                        <button type="submit" class="btn-spring w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm">
+                            Разблокировать
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Teacher Unlocked Panel -->
+                <div id="teacher-panel" class="space-y-4">
+                    <!-- Share for Brother Card -->
+                    <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-3xl p-4 text-white shadow-md shadow-indigo-500/20 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-extrabold flex items-center gap-1.5">
+                                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                Ссылка для братика
+                            </h3>
+                            <p class="text-[11px] text-indigo-100 mt-0.5 leading-snug">
+                                Откроет режим ученика без редактирования
+                            </p>
+                        </div>
+                        <button onclick="copyStudentLink()" class="btn-spring shrink-0 px-3.5 py-2.5 rounded-xl bg-white text-indigo-700 font-extrabold text-xs shadow-sm">
+                            Копировать
+                        </button>
+                    </div>
+
+                    <!-- Mode Switcher: Bulk vs Single -->
+                    <div class="grid grid-cols-2 bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-2xl">
+                        <button id="add-mode-bulk-btn" onclick="setAddMode('bulk')"
+                            class="btn-spring py-2.5 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                            ✨ Умная вставка
+                        </button>
+                        <button id="add-mode-single-btn" onclick="setAddMode('single')"
+                            class="btn-spring py-2.5 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-400">
+                            + Одно слово
+                        </button>
+                    </div>
+
+                    <!-- BULK SMART IMPORT -->
+                    <div id="bulk-import-card" class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-soft border border-slate-100 dark:border-slate-800 space-y-3.5">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200">Вставь список прямо из чата</label>
+                                <button type="button" onclick="clearBulkInput()" class="text-[11px] font-bold text-slate-400 hover:text-rose-500">Очистить</button>
+                            </div>
+                            <textarea id="bulk-textarea" rows="7" oninput="parseBulkPreview()"
+                                placeholder="Просто вставь текст хоть на 100 слов!&#10;&#10;### Day 3 — Technology&#10;1. Device — устройство&#10;2) Password – пароль&#10;Upload - загружать&#10;Screen: экран"
+                                class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs font-mono leading-relaxed focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"></textarea>
+                        </div>
+
+                        <!-- Default Topic (if text has no headers) -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Тема по умолчанию (если в тексте нет заголовков)</label>
+                            <input type="text" id="bulk-default-topic" oninput="parseBulkPreview()" value="Day 3 — Новые слова"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+
+                        <!-- Live Preview Box -->
+                        <div id="bulk-preview-box" class="hidden rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span id="bulk-stats-badge" class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">
+                                    Найдено тем: 0, слов: 0
+                                </span>
+                                <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Готово к загрузке</span>
+                            </div>
+                            <div id="bulk-preview-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1 text-xs">
+                                <!-- Parsed pairs preview -->
+                            </div>
+                        </div>
+
+                        <button id="btn-bulk-save" onclick="commitBulkImport()" disabled
+                            class="btn-spring w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold text-sm shadow-md shadow-indigo-500/25 flex items-center justify-center gap-2">
+                            <i data-lucide="zap" class="w-4.5 h-4.5"></i>
+                            <span id="btn-bulk-save-text">Добавить всё одним нажатием</span>
+                        </button>
+                    </div>
+
+                    <!-- SINGLE WORD FORM -->
+                    <form id="single-add-card" onsubmit="handleSingleAdd(event)" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-soft border border-slate-100 dark:border-slate-800 space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Английское слово</label>
+                            <input type="text" id="single-en" required placeholder="Например: Opportunity"
+                                class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Перевод на русский</label>
+                            <input type="text" id="single-ru" required placeholder="Например: возможность"
+                                class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Тема / День</label>
+                            <select id="single-topic-select" onchange="onSingleTopicChange()"
+                                class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                            </select>
+                            <input type="text" id="single-topic-new" placeholder="Название новой темы..."
+                                class="hidden mt-2 w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-indigo-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <button type="submit" class="btn-spring w-full py-4 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-md shadow-indigo-500/25 flex items-center justify-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4.5 h-4.5"></i>
+                            Добавить слово
+                        </button>
+                    </form>
+
+                    <!-- PIN Protection Setting -->
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-soft border border-slate-100 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">Защита PIN-кодом</h4>
+                                <p class="text-[11px] text-slate-400">Чтобы никто случайно не удалил слова</p>
+                            </div>
+                            <span id="pin-status-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">Выкл</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="password" inputmode="numeric" id="set-pin-input" maxlength="8" placeholder="Новый PIN (напр. 1234)"
+                                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                            <button onclick="saveTeacherPin()" class="btn-spring px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold">
+                                Задать
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Tab Bar (iOS / Duolingo Native Style) -->
+        <nav class="pb-safe shrink-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200/70 dark:border-slate-800/80">
+            <div class="grid grid-cols-4 h-16 px-1">
+                <button onclick="switchTab('learn')" data-tab="learn" class="nav-tab flex flex-col items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-extrabold">Учить</span>
+                </button>
+                <button onclick="switchTab('quiz')" data-tab="quiz" class="nav-tab flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500">
+                    <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Тест</span>
+                </button>
+                <button onclick="switchTab('words')" data-tab="words" class="nav-tab flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Слова</span>
+                </button>
+                <button id="nav-tab-add" onclick="switchTab('add')" data-tab="add" class="nav-tab flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500">
+                    <i data-lucide="plus-square" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Добавить</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Confirm Modal (No browser confirm/alert) -->
+        <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-5">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-xs p-6 shadow-2xl text-center border border-slate-100 dark:border-slate-800">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-500 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                </div>
+                <h3 id="confirm-title" class="text-base font-black mb-1">Подтверждение</h3>
+                <p id="confirm-desc" class="text-xs text-slate-500 dark:text-slate-400 mb-5">Вы уверены?</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="closeConfirm()" class="btn-spring py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs">
+                        Отмена
+                    </button>
+                    <button id="confirm-ok-btn" class="btn-spring py-3 rounded-2xl bg-rose-500 text-white font-bold text-xs shadow-md shadow-rose-500/25">
+                        Да
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div id="toast-box" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+    </div>
+
+    <!-- Firebase + App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
+            setDoc, onSnapshot, writeBatch
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // STATE
+        // ==========================================
+        let allWords = [];
+        let activeTab = 'learn';
+        let selectedTopic = 'ALL';
+        let quizTopic = 'ALL';
+        let onlyUnlearned = false;
+        let cardIndex = 0;
+        let isFlipped = false;
+        let streak = 0;
+        let parsedBulkItems = [];
+
+        // Roles & PIN
+        const urlParams = new URLSearchParams(window.location.search);
+        const isStudentOnlyLink = urlParams.get('mode') === 'student';
+        let teacherPin = '';
+        let isTeacherUnlocked = true;
+
+        // Quiz state
+        let quizQuestions = [];
+        let quizStep = 0;
+        let quizScore = 0;
+        let quizLocked = false;
+        window.currentQuizQuestion = null;
+
+        // Firebase references
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'wordflow-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        let db = null;
+        let auth = null;
+        let wordsRef = null;
+        let settingsRef = null;
+        let seeded = false;
+
+        // Starter Seed Data (Day 1 + Day 2)
+        const SEED_DATA = [
+            { topic: "Day 1 — Work & Career", words: [
+                ["Employer", "работодатель"], ["Employee", "сотрудник"], ["Salary", "зарплата"],
+                ["Interview", "собеседование"], ["Experience", "опыт"], ["Promotion", "повышение"],
+                ["Resign", "увольняться"], ["Hire", "нанимать"], ["Deadline", "крайний срок"],
+                ["Colleague", "коллега"], ["Responsibility", "обязанность"], ["Shift", "рабочая смена"],
+                ["Unemployed", "безработный"], ["Earn", "зарабатывать"], ["Succeed", "преуспевать"]
+            ]},
+            { topic: "Day 2 — Health & Medicine", words: [
+                ["Symptom", "симптом"], ["Headache", "головная боль"], ["Cough", "кашель"],
+                ["Fever", "жар / температура"], ["Treatment", "лечение"], ["Prescription", "рецепт врача"],
+                ["Recovery", "выздоровление"], ["Injury", "травма"], ["Pain", "боль"],
+                ["Cure", "вылечивать"], ["Prevent", "предотвращать"], ["Breathe", "дышать"],
+                ["Exhausted", "истощённый"], ["Appointment", "запись на приём"], ["Pharmacy", "аптека"]
+            ]}
+        ];
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        async function init() {
+            setupTheme();
+            setupSwipeGestures();
+
+            if (isStudentOnlyLink) {
+                document.getElementById('role-pill').textContent = 'Ученик';
+                document.getElementById('nav-tab-add').classList.add('opacity-40');
+            }
+
+            if (!firebaseConfig) {
+                // Offline demo fallback
+                setSync('Локальный режим', 'amber');
+                let t = Date.now();
+                allWords = [];
+                SEED_DATA.forEach(group => {
+                    group.words.forEach(([en, ru]) => {
+                        allWords.push({
+                            id: 'w-' + (t++),
+                            en, ru, topic: group.topic,
+                            learned: false, createdAt: t
+                        });
+                    });
+                });
+                onReady();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                if (!auth.currentUser) {
+                    setSync('Ошибка входа', 'rose');
+                    return;
+                }
+
+                wordsRef = collection(db, 'artifacts', appId, 'public', 'data', 'words');
+                settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
+
+                // Listen to PIN config
+                onSnapshot(settingsRef, (snap) => {
+                    if (snap.exists()) {
+                        teacherPin = snap.data().pin || '';
+                        isTeacherUnlocked = !teacherPin;
+                        updatePinUI();
+                    }
+                }, () => {});
+
+                // Listen to words in real time
+                onSnapshot(wordsRef, async (snap) => {
+                    const list = [];
+                    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+
+                    if (list.length === 0 && !seeded) {
+                        seeded = true;
+                        await seedStarterWords();
+                        return;
+                    }
+
+                    list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                    allWords = list;
+                    setSync('Онлайн • синхр.', 'emerald');
+                    onReady();
+                }, (err) => {
+                    console.error(err);
+                    setSync('Ошибка сети', 'rose');
+                });
+
+            } catch (e) {
+                console.error(e);
+                setSync('Ошибка запуска', 'rose');
+            }
+        }
+
+        async function seedStarterWords() {
+            if (!db || !wordsRef) return;
+            const batch = writeBatch(db);
+            let now = Date.now();
+            SEED_DATA.forEach(group => {
+                group.words.forEach(([en, ru]) => {
+                    const ref = doc(wordsRef);
+                    batch.set(ref, { en, ru, topic: group.topic, learned: false, createdAt: now++ });
+                });
+            });
+            await batch.commit();
+            showToast('Загружены стартовые темы Day 1 и Day 2!', 'success');
+        }
+
+        function setSync(text, color) {
+            const el = document.getElementById('sync-indicator');
+            const c = {
+                emerald: ['text-emerald-600 dark:text-emerald-400', 'bg-emerald-500'],
+                amber: ['text-amber-600 dark:text-amber-400', 'bg-amber-500'],
+                rose: ['text-rose-600 dark:text-rose-400', 'bg-rose-500']
+            }[color] || ['text-emerald-600', 'bg-emerald-500'];
+            el.className = `text-[10px] font-medium ${c[0]} flex items-center gap-1 mt-0.5`;
+            el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${c[1]}"></span>${text}`;
+        }
+
+        function onReady() {
+            document.getElementById('view-loading').classList.add('hidden');
+            switchTab(activeTab, true);
+            renderAll();
+        }
+
+        // ==========================================
+        // THEME (LIGHT / DARK)
+        // ==========================================
+        function setupTheme() {
+            const savedDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedDark) document.documentElement.classList.add('dark');
+            updateThemeIcon();
+        }
+        window.toggleTheme = function () {
+            document.documentElement.classList.toggle('dark');
+            updateThemeIcon();
+        };
+        function updateThemeIcon() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // NAVIGATION
+        // ==========================================
+        window.switchTab = function (tab, silent = false) {
+            if (tab === 'add' && isStudentOnlyLink) {
+                showToast('В режиме ученика добавление скрыто', 'info');
+                return;
+            }
+            activeTab = tab;
+            ['learn', 'quiz', 'words', 'add'].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    sec.classList.remove('hidden');
+                    if (!silent) {
+                        sec.classList.remove('tab-enter');
+                        void sec.offsetWidth;
+                        sec.classList.add('tab-enter');
+                    }
+                } else {
+                    sec.classList.add('hidden');
+                }
+            });
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                const isActive = btn.dataset.tab === tab;
+                btn.className = isActive
+                    ? "nav-tab flex flex-col items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400 transition-colors"
+                    : "nav-tab flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500 transition-colors";
+            });
+
+            const pill = document.getElementById('role-pill');
+            pill.textContent = (tab === 'add' && isTeacherUnlocked) ? 'Учитель' : 'Ученик';
+
+            if (tab === 'quiz' && quizQuestions.length === 0) startQuiz();
+            if (tab === 'words') renderWordsTab();
+            if (tab === 'add') {
+                updatePinUI();
+                renderSingleTopicSelect();
+            }
+            document.getElementById('main-scroll').scrollTop = 0;
+            lucide.createIcons();
+        };
+
+        // ==========================================
+        // HELPERS
+        // ==========================================
+        function getTopics() {
+            const map = new Map();
+            allWords.forEach(w => {
+                const name = (w.topic || 'Без темы').trim();
+                if (!map.has(name)) map.set(name, []);
+                map.get(name).push(w);
+            });
+            return Array.from(map.entries()).map(([name, words]) => ({
+                name, words,
+                learned: words.filter(x => x.learned).length,
+                total: words.length
+            }));
+        }
+
+        function shortTopicName(name) {
+            return name.split(/[—–-]/)[0].trim();
+        }
+
+        function getFilteredWords(topic) {
+            if (topic === 'ALL') return allWords;
+            return allWords.filter(w => (w.topic || 'Без темы').trim() === topic);
+        }
+
+        function renderAll() {
+            renderLearnTopics();
+            renderLearnProgress();
+            renderCard();
+            renderQuizTopics();
+            if (activeTab === 'words') renderWordsTab();
+            if (activeTab === 'add') renderSingleTopicSelect();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // LEARN (FLASHCARDS + SWIPE)
+        // ==========================================
+        function renderLearnTopics() {
+            const topics = getTopics();
+            const bar = document.getElementById('learn-topics-bar');
+            const allActive = selectedTopic === 'ALL';
+            let html = `
+                <button onclick="selectLearnTopic('ALL')" class="btn-spring shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border ${
+                    allActive ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                }">Все (${allWords.length})</button>
+            `;
+            html += topics.map(t => {
+                const active = selectedTopic === t.name;
+                return `
+                    <button onclick="selectLearnTopic('${escapeAttr(t.name)}')" class="btn-spring shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border ${
+                        active ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                    }">${escapeHtml(shortTopicName(t.name))} <span class="opacity-75">${t.learned}/${t.total}</span></button>
+                `;
+            }).join('');
+            bar.innerHTML = html;
+        }
+
+        window.selectLearnTopic = function (topic) {
+            selectedTopic = topic;
+            cardIndex = 0;
+            isFlipped = false;
+            renderLearnTopics();
+            renderLearnProgress();
+            renderCard();
+        };
+
+        function getDeck() {
+            const base = getFilteredWords(selectedTopic);
+            return onlyUnlearned ? base.filter(w => !w.learned) : base;
+        }
+
+        function renderLearnProgress() {
+            const base = getFilteredWords(selectedTopic);
+            const done = base.filter(w => w.learned).length;
+            const left = Math.max(0, base.length - done);
+            const pct = base.length ? Math.round((done / base.length) * 100) : 0;
+            document.getElementById('learn-done-count').textContent = done;
+            document.getElementById('learn-left-count').textContent = left;
+            document.getElementById('learn-progress-bar').style.width = `${pct}%`;
+        }
+
+        window.toggleUnlearnedFilter = function (force) {
+            onlyUnlearned = typeof force === 'boolean' ? force : !onlyUnlearned;
+            cardIndex = 0;
+            const btn = document.getElementById('btn-only-unlearned');
+            btn.className = onlyUnlearned
+                ? "btn-spring text-xs font-bold px-4 py-2 rounded-full bg-indigo-600 border border-indigo-600 text-white flex items-center gap-1.5 shadow-sm"
+                : "btn-spring text-xs font-bold px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1.5 shadow-sm";
+            renderCard();
+        };
+
+        function renderCard() {
+            const deck = getDeck();
+            const stage = document.getElementById('card-stage');
+            const doneBox = document.getElementById('learn-complete-state');
+
+            if (deck.length === 0) {
+                stage.classList.add('hidden');
+                doneBox.classList.remove('hidden');
+                return;
+            }
+            stage.classList.remove('hidden');
+            doneBox.classList.add('hidden');
+
+            if (cardIndex >= deck.length) cardIndex = 0;
+            const word = deck[cardIndex];
+
+            isFlipped = false;
+            document.getElementById('card-3d').classList.remove('is-flipped');
+            const wrapper = document.getElementById('swipe-wrapper');
+            wrapper.classList.remove('is-exiting', 'is-returning');
+            wrapper.style.transform = '';
+            wrapper.style.opacity = '1';
+            document.getElementById('stamp-know').style.opacity = '0';
+            document.getElementById('stamp-repeat').style.opacity = '0';
+
+            document.getElementById('card-index-label').textContent = `${cardIndex + 1} / ${deck.length}`;
+            document.getElementById('card-topic-tag').textContent = word.topic || 'Словарь';
+            document.getElementById('card-en-text').textContent = word.en;
+            document.getElementById('card-en-sub').textContent = word.en;
+            document.getElementById('card-ru-text').textContent = word.ru;
+            document.getElementById('card-learned-badge').classList.toggle('hidden', !word.learned);
+        }
+
+        window.speakCurrentCard = function () {
+            const deck = getDeck();
+            if (deck[cardIndex]) speakWord(deck[cardIndex].en);
+        };
+
+        // Touch + Mouse Swipe Gestures
+        function setupSwipeGestures() {
+            const wrapper = document.getElementById('swipe-wrapper');
+            const card3d = document.getElementById('card-3d');
+            const stampKnow = document.getElementById('stamp-know');
+            const stampRepeat = document.getElementById('stamp-repeat');
+
+            let startX = 0, startY = 0, dx = 0, isDragging = false, moved = false;
+
+            const onStart = (x, y) => {
+                startX = x; startY = y; dx = 0; isDragging = true; moved = false;
+                wrapper.classList.remove('is-returning', 'is-exiting');
+            };
+
+            const onMove = (x, y) => {
+                if (!isDragging) return;
+                dx = x - startX;
+                const dy = y - startY;
+                if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    const rot = dx * 0.055;
+                    wrapper.style.transform = `translate3d(${dx}px, 0, 0) rotate(${rot}deg)`;
+                    const ratio = Math.min(1, Math.abs(dx) / 95);
+                    if (dx > 0) {
+                        stampKnow.style.opacity = ratio;
+                        stampRepeat.style.opacity = 0;
+                    } else {
+                        stampRepeat.style.opacity = ratio;
+                        stampKnow.style.opacity = 0;
+                    }
+                }
+            };
+
+            const onEnd = () => {
+                if (!isDragging) return;
+                isDragging = false;
+
+                if (!moved) {
+                    // Simple tap -> flip card
+                    isFlipped = !isFlipped;
+                    card3d.classList.toggle('is-flipped', isFlipped);
+                    return;
+                }
+
+                if (dx > 85) {
+                    triggerSwipeAction(true);
+                } else if (dx < -85) {
+                    triggerSwipeAction(false);
+                } else {
+                    wrapper.classList.add('is-returning');
+                    wrapper.style.transform = 'translate3d(0,0,0) rotate(0deg)';
+                    stampKnow.style.opacity = 0;
+                    stampRepeat.style.opacity = 0;
+                }
+            };
+
+            wrapper.addEventListener('touchstart', e => onStart(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+            wrapper.addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+            wrapper.addEventListener('touchend', onEnd);
+
+            wrapper.addEventListener('mousedown', e => { if (e.target.closest('button')) return; onStart(e.clientX, e.clientY); });
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onEnd);
+        }
+
+        window.triggerSwipeAction = async function (knewIt) {
+            const deck = getDeck();
+            if (!deck[cardIndex]) return;
+            const word = deck[cardIndex];
+            const wrapper = document.getElementById('swipe-wrapper');
+
+            wrapper.classList.add('is-exiting');
+            const dir = knewIt ? 1 : -1;
+            wrapper.style.transform = `translate3d(${dir * 420}px, 20px, 0) rotate(${dir * 18}deg)`;
+            wrapper.style.opacity = '0';
+
+            if (knewIt) {
+                streak++;
+                bumpStreakUI();
+            } else {
+                streak = 0;
+                document.getElementById('streak-value').textContent = '0';
+            }
+
+            setTimeout(async () => {
+                await setWordLearned(word, knewIt);
+                if (!onlyUnlearned || !knewIt) {
+                    cardIndex = (cardIndex + 1) % Math.max(1, getDeck().length);
+                }
+                renderLearnProgress();
+                renderLearnTopics();
+                renderCard();
+            }, 240);
+        };
+
+        function bumpStreakUI() {
+            const el = document.getElementById('streak-value');
+            const pill = document.getElementById('streak-pill');
+            el.textContent = streak;
+            pill.classList.remove('animate-pop');
+            void pill.offsetWidth;
+            pill.classList.add('animate-pop');
+        }
+
+        async function setWordLearned(word, state) {
+            word.learned = state;
+            if (!db || !wordsRef) return;
+            try {
+                await updateDoc(doc(wordsRef, word.id), { learned: state });
+            } catch (e) { console.error(e); }
+        }
+
+        // ==========================================
+        // QUIZ
+        // ==========================================
+        function renderQuizTopics() {
+            const topics = getTopics();
+            const bar = document.getElementById('quiz-topics-bar');
+            let html = `<button onclick="selectQuizTopic('ALL')" class="btn-spring shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border ${quizTopic === 'ALL' ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">Все</button>`;
+            html += topics.map(t => `<button onclick="selectQuizTopic('${escapeAttr(t.name)}')" class="btn-spring shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border ${quizTopic === t.name ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">${escapeHtml(shortTopicName(t.name))}</button>`).join('');
+            bar.innerHTML = html;
+        }
+
+        window.selectQuizTopic = function (topic) {
+            quizTopic = topic;
+            renderQuizTopics();
+            startQuiz();
+        };
+
+        window.startQuiz = function () {
+            const pool = [...getFilteredWords(quizTopic)].sort(() => Math.random() - 0.5);
+            quizQuestions = pool.slice(0, Math.min(10, pool.length));
+            quizStep = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+            renderQuizQuestion();
+        };
+
+        function renderQuizQuestion() {
+            if (quizStep >= quizQuestions.length) {
+                showQuizResult();
+                return;
+            }
+            quizLocked = false;
+            const q = quizQuestions[quizStep];
+            window.currentQuizQuestion = q;
+
+            document.getElementById('quiz-q-counter').textContent = `Вопрос ${quizStep + 1} из ${quizQuestions.length}`;
+            document.getElementById('quiz-score-badge').textContent = `Счёт: ${quizScore}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((quizStep + 1) / quizQuestions.length) * 100}%`;
+            document.getElementById('quiz-word-en').textContent = q.en;
+
+            const distractors = allWords
+                .filter(w => w.id !== q.id && w.ru !== q.ru)
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 3);
+            const options = [q, ...distractors].sort(() => Math.random() - 0.5);
+
+            document.getElementById('quiz-options-grid').innerHTML = options.map(opt => `
+                <button onclick="answerQuiz(this, '${escapeAttr(opt.id)}')"
+                    class="quiz-btn btn-spring w-full p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-100 font-bold text-sm text-left flex items-center justify-between">
+                    <span>${escapeHtml(opt.ru)}</span>
+                </button>
+            `).join('');
+        }
+
+        window.answerQuiz = async function (btn, chosenId) {
+            if (quizLocked) return;
+            quizLocked = true;
+            const q = quizQuestions[quizStep];
+            const isCorrect = chosenId === q.id;
+
+            document.querySelectorAll('.quiz-btn').forEach(b => {
+                b.disabled = true;
+                if (b.getAttribute('onclick').includes(q.id)) {
+                    b.className = "quiz-btn w-full p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-sm text-left flex items-center justify-between";
+                }
+            });
+
+            if (isCorrect) {
+                quizScore++;
+                streak++;
+                bumpStreakUI();
+                await setWordLearned(q, true);
+            } else {
+                streak = 0;
+                document.getElementById('streak-value').textContent = '0';
+                btn.className = "quiz-btn w-full p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold text-sm text-left flex items-center justify-between";
+            }
+
+            setTimeout(() => {
+                quizStep++;
+                renderQuizQuestion();
+            }, 850);
+        };
+
+        function showQuizResult() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            const total = quizQuestions.length || 1;
+            const pct = Math.round((quizScore / total) * 100);
+            document.getElementById('quiz-final-score').textContent = `${quizScore} / ${total}`;
+            document.getElementById('quiz-final-percent').textContent = `${pct}% правильных ответов`;
+            document.getElementById('quiz-result-emoji').textContent = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪';
+            document.getElementById('quiz-result-subtitle').textContent = pct >= 80 ? 'Братик, ты машина!' : 'Хорошая тренировка!';
+        }
+
+        // ==========================================
+        // WORDS LIST TAB
+        // ==========================================
+        window.renderWordsTab = function () {
+            const q = (document.getElementById('words-search-input')?.value || '').toLowerCase().trim();
+            const topics = getTopics();
+            const container = document.getElementById('words-groups-container');
+
+            document.getElementById('words-total-label').textContent = `Всего слов: ${allWords.length}`;
+            document.getElementById('words-learned-label').textContent = `Выучено: ${allWords.filter(w => w.learned).length}`;
+
+            const canEdit = !isStudentOnlyLink && isTeacherUnlocked;
+
+            const html = topics.map(t => {
+                const filtered = t.words.filter(w =>
+                    !q || w.en.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)
+                );
+                if (filtered.length === 0) return '';
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-soft border border-slate-100 dark:border-slate-800 overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(t.name)}</h3>
+                                <p class="text-[10px] font-semibold text-slate-400">Выучено ${t.learned} из ${t.total}</p>
+                            </div>
+                            ${canEdit ? `
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="confirmResetTopic('${escapeAttr(t.name)}')" title="Сбросить прогресс" class="btn-spring p-2 rounded-xl bg-white dark:bg-slate-800 text-amber-500 border border-slate-200/70 dark:border-slate-700">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="confirmDeleteTopic('${escapeAttr(t.name)}')" title="Удалить тему" class="btn-spring p-2 rounded-xl bg-white dark:bg-slate-800 text-rose-500 border border-slate-200/70 dark:border-slate-700">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>` : ''}
+                        </div>
+                        <div class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                            ${filtered.map(w => `
+                                <div class="px-4 py-3 flex items-center justify-between gap-2">
+                                    <div class="min-w-0 flex items-center gap-2.5">
+                                        <span class="w-2 h-2 rounded-full shrink-0 ${w.learned ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}"></span>
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(w.en)}</div>
+                                            <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${escapeHtml(w.ru)}</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button onclick="speakWord('${escapeAttr(w.en)}')" class="btn-spring w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        ${canEdit ? `
+                                        <button onclick="deleteWordById('${escapeAttr(w.id)}')" class="btn-spring w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 flex items-center justify-center">
+                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        </button>` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = html || `<div class="text-center py-10 text-sm text-slate-400 font-semibold">Слова не найдены</div>`;
+            lucide.createIcons();
+        };
+
+        // ==========================================
+        // SMART BULK PARSER (TAB: ADD)
+        // ==========================================
+        window.setAddMode = function (mode) {
+            const isBulk = mode === 'bulk';
+            document.getElementById('bulk-import-card').classList.toggle('hidden', !isBulk);
+            document.getElementById('single-add-card').classList.toggle('hidden', isBulk);
+            document.getElementById('add-mode-bulk-btn').className = isBulk
+                ? "btn-spring py-2.5 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                : "btn-spring py-2.5 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-400";
+            document.getElementById('add-mode-single-btn').className = !isBulk
+                ? "btn-spring py-2.5 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                : "btn-spring py-2.5 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-400";
+        };
+
+        window.clearBulkInput = function () {
+            document.getElementById('bulk-textarea').value = '';
+            parseBulkPreview();
+        };
+
+        window.parseBulkPreview = function () {
+            const raw = document.getElementById('bulk-textarea').value || '';
+            const defaultTopic = document.getElementById('bulk-default-topic').value.trim() || 'Новые слова';
+            const lines = raw.split('\n');
+
+            let currentTopic = defaultTopic;
+            const seen = new Set(allWords.map(w => `${w.en.toLowerCase()}||${(w.topic || '').toLowerCase()}`));
+            const localSeen = new Set();
+            const items = [];
+            const topicSet = new Set();
+
+            lines.forEach(rawLine => {
+                const line = rawLine.trim();
+                if (!line) return;
+
+                // Detect Topic Header (e.g. "### Day 1 — Work", "# Еда", "Day 2: Health")
+                if (/^#{1,6}\s+/.test(line) || /^(Day|День)\s+\d+\s*[—–\-:]/i.test(line)) {
+                    const cleanedTopic = line.replace(/^#{1,6}\s*/, '').replace(/\*+/g, '').trim();
+                    if (cleanedTopic) currentTopic = cleanedTopic;
+                    return;
+                }
+
+                // Remove numbering ("1. ", "12) ", "• ", "* ")
+                const cleaned = line.replace(/^(\d+[\.\)]\s*|[•\*\-]\s+)/, '').trim();
+                // Split by em-dash, en-dash, hyphen, colon, or tab
+                const parts = cleaned.split(/\s*(?:—|–|\t|:|\s-\s|-)\s*/);
+                if (parts.length < 2) return;
+
+                const en = parts[0].replace(/\*+/g, '').trim();
+                const ru = parts.slice(1).join(' — ').replace(/\*+/g, '').trim();
+                if (!en || !ru) return;
+
+                const key = `${en.toLowerCase()}||${currentTopic.toLowerCase()}`;
+                if (seen.has(key) || localSeen.has(key)) return;
+                localSeen.add(key);
+
+                items.push({ en, ru, topic: currentTopic });
+                topicSet.add(currentTopic);
+            });
+
+            parsedBulkItems = items;
+            const box = document.getElementById('bulk-preview-box');
+            const list = document.getElementById('bulk-preview-list');
+            const btn = document.getElementById('btn-bulk-save');
+            const btnText = document.getElementById('btn-bulk-save-text');
+
+            if (items.length === 0) {
+                box.classList.add('hidden');
+                btn.disabled = true;
+                btnText.textContent = 'Добавить всё одним нажатием';
+                return;
+            }
+
+            box.classList.remove('hidden');
+            btn.disabled = false;
+            document.getElementById('bulk-stats-badge').textContent = `Найдено тем: ${topicSet.size}, слов: ${items.length}`;
+            btnText.textContent = `Добавить ${items.length} слов одним нажатием`;
+
+            list.innerHTML = items.slice(0, 40).map(item => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70">
+                    <span class="truncate"><b class="text-slate-900 dark:text-white">${escapeHtml(item.en)}</b> — <span class="text-slate-500 dark:text-slate-400">${escapeHtml(item.ru)}</span></span>
+                    <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">${escapeHtml(shortTopicName(item.topic))}</span>
+                </div>
+            `).join('') + (items.length > 40 ? `<p class="text-center text-[10px] text-slate-400 pt-1">...и ещё ${items.length - 40} слов</p>` : '');
+        };
+
+        window.commitBulkImport = async function () {
+            if (parsedBulkItems.length === 0) return;
+            const btn = document.getElementById('btn-bulk-save');
+            btn.disabled = true;
+
+            try {
+                let now = Date.now();
+                const count = parsedBulkItems.length;
+                if (!db || !wordsRef) {
+                    parsedBulkItems.forEach(item => {
+                        allWords.push({ id: 'w-' + (now++), ...item, learned: false, createdAt: now });
+                    });
+                    renderAll();
+                } else {
+                    // Firestore batch limit is 500
+                    for (let i = 0; i < parsedBulkItems.length; i += 400) {
+                        const chunk = parsedBulkItems.slice(i, i + 400);
+                        const batch = writeBatch(db);
+                        chunk.forEach(item => {
+                            const ref = doc(wordsRef);
+                            batch.set(ref, { en: item.en, ru: item.ru, topic: item.topic, learned: false, createdAt: now++ });
+                        });
+                        await batch.commit();
+                    }
+                }
+                document.getElementById('bulk-textarea').value = '';
+                parseBulkPreview();
+                showToast(`Готово! Добавлено слов: ${count} 🎉`, 'success');
+            } catch (e) {
+                console.error(e);
+                showToast('Ошибка при массовом добавлении', 'error');
+            }
+        };
+
+        // Single Word Add
+        function renderSingleTopicSelect() {
+            const sel = document.getElementById('single-topic-select');
+            const topics = getTopics();
+            sel.innerHTML = topics.map(t => `<option value="${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('') +
+                `<option value="__NEW__">+ Создать новую тему...</option>`;
+            onSingleTopicChange();
+        }
+        window.onSingleTopicChange = function () {
+            const isNew = document.getElementById('single-topic-select').value === '__NEW__';
+            const inp = document.getElementById('single-topic-new');
+            inp.classList.toggle('hidden', !isNew);
+            inp.required = isNew;
+        };
+        window.handleSingleAdd = async function (e) {
+            e.preventDefault();
+            const en = document.getElementById('single-en').value.trim();
+            const ru = document.getElementById('single-ru').value.trim();
+            const sel = document.getElementById('single-topic-select').value;
+            const topic = sel === '__NEW__' ? document.getElementById('single-topic-new').value.trim() : sel;
+            if (!en || !ru || !topic) return;
+
+            const obj = { en, ru, topic, learned: false, createdAt: Date.now() };
+            if (!db || !wordsRef) {
+                allWords.push({ id: 'w-' + Date.now(), ...obj });
+                renderAll();
+            } else {
+                await addDoc(wordsRef, obj);
+            }
+            document.getElementById('single-en').value = '';
+            document.getElementById('single-ru').value = '';
+            document.getElementById('single-topic-new').value = '';
+            showToast(`Слово «${en}» добавлено!`, 'success');
+        };
+
+        // ==========================================
+        // PIN PROTECTION & DELETE
+        // ==========================================
+        function updatePinUI() {
+            document.getElementById('teacher-locked-card').classList.toggle('hidden', isTeacherUnlocked);
+            document.getElementById('teacher-panel').classList.toggle('hidden', !isTeacherUnlocked);
+            const badge = document.getElementById('pin-status-badge');
+            badge.textContent = teacherPin ? 'Вкл' : 'Выкл';
+            badge.className = teacherPin
+                ? "text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
+                : "text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500";
+        }
+
+        window.unlockTeacherWithPin = function (e) {
+            e.preventDefault();
+            const val = document.getElementById('pin-unlock-input').value.trim();
+            if (val === teacherPin) {
+                isTeacherUnlocked = true;
+                document.getElementById('pin-unlock-input').value = '';
+                updatePinUI();
+                showToast('Доступ учителя открыт', 'success');
+            } else {
+                showToast('Неверный PIN-код', 'error');
+            }
+        };
+
+        window.saveTeacherPin = async function () {
+            const newPin = document.getElementById('set-pin-input').value.trim();
+            teacherPin = newPin;
+            isTeacherUnlocked = true;
+            if (db && settingsRef) {
+                await setDoc(settingsRef, { pin: newPin }, { merge: true });
+            }
+            document.getElementById('set-pin-input').value = '';
+            updatePinUI();
+            showToast(newPin ? 'PIN-код установлен!' : 'PIN-код отключён', 'success');
+        };
+
+        window.deleteWordById = async function (id) {
+            if (!db || !wordsRef) {
+                allWords = allWords.filter(w => w.id !== id);
+                renderAll();
+            } else {
+                await deleteDoc(doc(wordsRef, id));
+            }
+            showToast('Слово удалено', 'info');
+        };
+
+        let pendingConfirm = null;
+        function openConfirm(title, desc, fn) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            pendingConfirm = fn;
+            document.getElementById('confirm-ok-btn').onclick = async () => {
+                closeConfirm();
+                if (pendingConfirm) await pendingConfirm();
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        window.closeConfirm = () => document.getElementById('confirm-modal').classList.add('hidden');
+
+        window.confirmResetTopic = function (topic) {
+            openConfirm('Сбросить прогресс?', `Все слова в теме «${shortTopicName(topic)}» станут невыученными.`, async () => {
+                const list = allWords.filter(w => (w.topic || '').trim() === topic);
+                if (!db || !wordsRef) {
+                    list.forEach(w => w.learned = false);
+                    renderAll();
+                } else {
+                    const batch = writeBatch(db);
+                    list.forEach(w => batch.update(doc(wordsRef, w.id), { learned: false }));
+                    await batch.commit();
+                }
+                showToast('Прогресс сброшен', 'info');
+            });
+        };
+
+        window.confirmDeleteTopic = function (topic) {
+            openConfirm('Удалить тему?', `Тема «${shortTopicName(topic)}» и все слова в ней будут удалены.`, async () => {
+                const list = allWords.filter(w => (w.topic || '').trim() === topic);
+                if (!db || !wordsRef) {
+                    allWords = allWords.filter(w => (w.topic || '').trim() !== topic);
+                    renderAll();
+                } else {
+                    const batch = writeBatch(db);
+                    list.forEach(w => batch.delete(doc(wordsRef, w.id)));
+                    await batch.commit();
+                }
+                showToast('Тема удалена', 'info');
+            });
+        };
+
+        // ==========================================
+        // SPEECH, LINK & TOAST
+        // ==========================================
+        window.speakWord = function (text) {
+            if (!text || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            u.rate = 0.9;
+            window.speechSynthesis.speak(u);
+        };
+
+        window.copyStudentLink = function () {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', 'student');
+            const ta = document.createElement('textarea');
+            ta.value = url.toString();
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Ссылка для братика скопирована!', 'success');
+        };
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const cls = {
+                success: 'bg-slate-900 dark:bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white'
+            }[type] || 'bg-slate-900 text-white';
+            el.className = `toast-anim px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl ${cls}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 2400);
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+        function escapeAttr(s) {
+            return String(s).replace(/['"\\]/g, '\\$&');
+        }
+
+        init();
+    </script>
+</body>
+</html>
